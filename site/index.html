@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Simple harmonic motion · Physics lab</title>
+    <meta
+      name="description"
+      content="Experiment with a pendulum and a spring. Compare damping, step through a cycle and trace displacement, velocity and acceleration."
+    />
+    <link rel="canonical" href="https://6f-shm.pbio.xyz/" />
+    <link rel="icon" href="favicon.svg" />
+    <link rel="stylesheet" href="site.css" />
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="https://code.pbio.xyz/">← Code by Paul</a>
+      <a href="https://github.com/paulbalaji/A2_Project_SHM">GitHub ↗</a>
+    </header>
+    <main>
+      <div class="title">
+        <h1>Simple harmonic <em>motion</em></h1>
+        <div class="choice" aria-label="Model" role="group">
+          <button id="pendulum" aria-pressed="true">Pendulum</button>
+          <button id="spring" aria-pressed="false">Spring</button>
+        </div>
+      </div>
+      <div class="lab">
+        <section class="workspace" aria-label="Simulation">
+          <div id="model">
+            <span class="fig" id="fig"></span>
+            <output id="clock"></output>
+            <svg
+              id="rig"
+              role="img"
+              aria-label="Oscillator with displacement markers"
+              viewBox="0 0 600 318"
+            >
+              <defs>
+                <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse">
+                  <path d="M0 6 6 0" stroke="currentColor" stroke-width=".9" />
+                </pattern>
+                <radialGradient id="paint" cx=".25" cy=".2" r=".96">
+                  <stop stop-color="#ff8046" />
+                  <stop offset=".56" stop-color="#f24a19" />
+                  <stop offset="1" stop-color="#c1300c" />
+                </radialGradient>
+              </defs>
+              <g stroke="currentColor" stroke-width="2" fill="none">
+                <path d="M217 32h166v-12H217z" fill="url(#hatch)" stroke="none" />
+                <path d="M217 32h166" />
+                <g id="swing">
+                  <path id="guide" stroke-dasharray="4 5" stroke-width="1.2" opacity=".55" />
+                  <path id="arc" stroke="#e3461c" stroke-width="2" />
+                  <path id="rod" stroke-width="3" />
+                  <circle id="bob" r="19" fill="url(#paint)" stroke="#ae300f" stroke-width="1" />
+                </g>
+                <g id="coil" display="none">
+                  <path id="marks" stroke-dasharray="4 5" stroke-width="1.1" opacity=".6" />
+                  <path id="wire" stroke-linejoin="round" stroke-width="2.7" />
+                  <rect
+                    id="weight"
+                    width="58"
+                    height="42"
+                    rx="4"
+                    x="271"
+                    fill="url(#paint)"
+                    stroke="#ae300f"
+                    stroke-width="1"
+                  />
+                </g>
+                <circle cx="300" cy="32" r="6" fill="currentColor" />
+              </g>
+            </svg>
+            <div class="scale" id="scale"></div>
+          </div>
+          <div class="transport">
+            <button id="run"><span id="icon">▶</span> <span id="playLabel">Play</span></button>
+            <button id="reset" aria-label="Reset time" title="Reset time (R)">↺</button>
+            <button id="step" aria-label="Step forward one frame" title="Advance 1/60 s">▶│</button>
+            <div class="speed" role="group" aria-label="Playback speed">
+              <button data-speed=".25" aria-pressed="false">¼×</button>
+              <button data-speed=".5" aria-pressed="false">½×</button>
+              <button data-speed="1" aria-pressed="true">1×</button>
+              <button data-speed="2" aria-pressed="false">2×</button>
+            </div>
+          </div>
+          <div class="traces" role="group" aria-label="Plotted quantity">
+            <button data-trace="x" aria-pressed="true">Displacement<strong id="x"></strong></button>
+            <button data-trace="v" aria-pressed="false">Velocity<strong id="v"></strong></button>
+            <button data-trace="a" aria-pressed="false">
+              Acceleration<strong id="a"></strong>
+            </button>
+          </div>
+          <div id="chart">
+            <canvas id="plot" aria-label="Graph of motion over time"></canvas>
+            <input
+              type="range"
+              id="cursor"
+              aria-label="Simulation time in seconds"
+              min="0"
+              max="10"
+              step="0.001"
+              value="0"
+            />
+          </div>
+        </section>
+        <aside>
+          <div class="side-heading">
+            <h2>Parameters</h2>
+            <button id="defaults">Restore defaults</button>
+          </div>
+          <div id="controls"></div>
+          <fieldset>
+            <legend>Damping</legend>
+            <div class="damping">
+              <button data-z="0" aria-pressed="true">None</button>
+              <button data-z="0.12" aria-pressed="false">Under</button>
+              <button data-z="1" aria-pressed="false">Critical</button>
+              <button data-z="1.6" aria-pressed="false">Over</button>
+            </div>
+          </fieldset>
+          <fieldset class="pause">
+            <legend>Pause at</legend>
+            <div class="stops">
+              <button data-stop="" aria-pressed="true">Never</button>
+              <button data-stop="zero" aria-pressed="false">Equilibrium</button>
+              <button data-stop="extreme" aria-pressed="false">Turning point</button>
+            </div>
+          </fieldset>
+          <p id="hint">Use the graph to scrub through time.</p>
+          <div class="period">
+            <div>Natural period <strong id="period"></strong></div>
+            <div>Natural frequency <strong id="freq"></strong></div>
+          </div>
+        </aside>
+      </div>
+      <details>
+        <summary>Physics behind the model</summary>
+        <p id="equation"></p>
+        <p>
+          Both models start at rest at their maximum positive displacement. They obey
+          <i>x″ + 2ζω₀ x′ + ω₀² x = 0</i>. The natural period is 2π/ω₀. The damping ratios ζ are 0,
+          0.12, 1 and 1.6. With critical or stronger damping, the mass approaches equilibrium
+          without crossing it.
+        </p>
+        <p>
+          Choose a reading to graph it over time. Use the arrow keys on the graph to inspect a
+          moment. Space toggles playback and R resets the clock when no control has focus.
+        </p>
+        <p>
+          This is a browser adaptation of my 2014 A2 Computing project. The
+          <a
+            href="https://github.com/paulbalaji/A2_Project_SHM/blob/master/animation_object_class.py"
+            >original Pygame code</a
+          >
+          included both models, damping and the option to pause at a particular point in the cycle.
+        </p>
+      </details>
+    </main>
+  </body>
+</html>
