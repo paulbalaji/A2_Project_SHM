@@ -100,6 +100,14 @@
               </g>
             </svg>
             <div class="scale" id="scale"></div>
+            <div class="energy" role="group" aria-label="Share of initial energy">
+              <div id="kinetic" title="Kinetic energy">
+                <span><abbr title="Kinetic energy">K</abbr><span id="kValue"></span></span><i></i>
+              </div>
+              <div id="potential" title="Potential energy">
+                <span><abbr title="Potential energy">U</abbr><span id="uValue"></span></span><i></i>
+              </div>
+            </div>
           </div>
           <div class="transport">
             <button id="run"><span id="icon">▶</span> <span id="playLabel">Play</span></button>
@@ -138,23 +146,23 @@
             <button id="defaults">Restore defaults</button>
           </div>
           <div id="controls"></div>
-          <fieldset>
-            <legend>Damping</legend>
+          <div class="options" role="group" aria-labelledby="damping-label">
+            <span class="legend" id="damping-label">Damping</span>
             <div class="damping">
               <button data-z="0" aria-pressed="true">None</button>
               <button data-z="0.12" aria-pressed="false">Under</button>
               <button data-z="1" aria-pressed="false">Critical</button>
               <button data-z="1.6" aria-pressed="false">Over</button>
             </div>
-          </fieldset>
-          <fieldset class="pause">
-            <legend>Pause at</legend>
+          </div>
+          <div class="options pause" role="group" aria-labelledby="pause-label">
+            <span class="legend" id="pause-label">Pause at</span>
             <div class="stops">
               <button data-stop="" aria-pressed="true">Never</button>
               <button data-stop="zero" aria-pressed="false">Equilibrium</button>
               <button data-stop="extreme" aria-pressed="false">Turning point</button>
             </div>
-          </fieldset>
+          </div>
           <p id="hint">Use the graph to scrub through time.</p>
           <div class="period">
             <div>Natural period <strong id="period"></strong></div>
@@ -170,6 +178,11 @@
           <i>x″ + 2ζω₀ x′ + ω₀² x = 0</i>. The natural period is 2π/ω₀. The damping ratios ζ are 0,
           0.12, 1 and 1.6. With critical or stronger damping, the mass approaches equilibrium
           without crossing it.
+        </p>
+        <p>
+          The gauges show kinetic energy (K) and potential energy (U) as percentages of the initial
+          energy. Without damping, the total energy stays constant. Turn damping on and the missing
+          share is energy lost to the surroundings.
         </p>
         <p>
           Choose a reading to graph it over time. Use the arrow keys on the graph to inspect a

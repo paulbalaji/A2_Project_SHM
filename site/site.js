@@ -133,6 +133,13 @@ function draw() {
   const state = system.state(time);
   $("clock").textContent = output(time) + " s";
   position(state.x);
+  // Divide by the energy at release so the mass cancels for both models.
+  const kinetic = Math.round(100 * (state.v / (amplitude * omega)) ** 2) + "%";
+  const potential = Math.round(100 * (state.x / amplitude) ** 2) + "%";
+  $("kValue").textContent = kinetic;
+  $("uValue").textContent = potential;
+  $("kinetic").style.setProperty("--level", kinetic);
+  $("potential").style.setProperty("--level", potential);
   for (const [key, unit] of [
     ["x", "m"],
     ["v", "m/s"],
