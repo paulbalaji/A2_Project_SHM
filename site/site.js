@@ -1,3 +1,4 @@
+import { copyLink } from "./share.js";
 import { oscillator } from "./physics.mjs";
 const $ = (id) => document.getElementById(id);
 const parameters = {
@@ -27,6 +28,8 @@ let system,
   frame,
   last;
 const cursor = $("cursor");
+const graph = document.createElement("canvas");
+let graphKey;
 const output = (x, places = 2) => Number(x.toFixed(places)).toFixed(places).replace("-", "−");
 
 function setGroup(key, value) {
@@ -37,7 +40,7 @@ function setGroup(key, value) {
     );
 }
 
-function controls() {
+function controls(restored = []) {
   $("controls").replaceChildren();
   values = [];
   parameters[mode].forEach(([name, min, max, step, start, unit], i) => {
@@ -46,7 +49,7 @@ function controls() {
     label.innerHTML =
       '<span class="setting">' + name + '<output></output></span><input type="range">';
     const slider = label.querySelector("input");
-    Object.assign(slider, { min, max, step, value: start });
+    Object.assign(slider, { min, max, step, value: restored[i] ?? start });
     slider.setAttribute("aria-label", name);
     const sync = () => {
       values[i] = Number(slider.value);
@@ -168,31 +171,40 @@ function draw() {
   cursor.max = start + span;
   cursor.value = time;
   cursor.setAttribute("aria-valuetext", output(time, 3) + " seconds");
-  ctx.font = "11px ui-monospace, Menlo, monospace";
-  ctx.strokeStyle = "#c3cbc1";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let i = 0; i <= 12; i++) {
-    const x = (w * i) / 12;
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, h - 25);
-    if (i % 4 === 0) {
-      ctx.fillStyle = "#53645e";
-      ctx.textAlign = i === 0 ? "left" : i === 12 ? "right" : "center";
-      ctx.fillText(output(start + (span * i) / 12) + " s", x, h - 4);
+  const key = [w, h, scale, start, trace, amplitude, omega, zeta].join("/");
+  if (key !== graphKey) {
+    graphKey = key;
+    graph.width = plot.width;
+    graph.height = plot.height;
+    const ctx = graph.getContext("2d");
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.font = "11px ui-monospace, Menlo, monospace";
+    ctx.strokeStyle = "#c3cbc1";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i <= 12; i++) {
+      const x = (w * i) / 12;
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h - 25);
+      if (i % 4 === 0) {
+        ctx.fillStyle = "#53645e";
+        ctx.textAlign = i === 0 ? "left" : i === 12 ? "right" : "center";
+        ctx.fillText(output(start + (span * i) / 12) + " s", x, h - 4);
+      }
     }
+    for (let i = 0; i < 3; i++) {
+      const level = 8 + i * (mid - 8);
+      ctx.moveTo(0, level);
+      ctx.lineTo(w, level);
+    }
+    ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i <= w; i++) ctx.lineTo(i, y(start + (span * i) / w));
+    ctx.strokeStyle = "#d03b12";
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
   }
-  for (let i = 0; i < 3; i++) {
-    const level = 8 + i * (mid - 8);
-    ctx.moveTo(0, level);
-    ctx.lineTo(w, level);
-  }
-  ctx.stroke();
-  ctx.beginPath();
-  for (let i = 0; i <= w; i++) ctx.lineTo(i, y(start + (span * i) / w));
-  ctx.strokeStyle = "#d03b12";
-  ctx.lineWidth = 2.4;
-  ctx.stroke();
+  ctx.drawImage(graph, 0, 0, w, h);
   const x = ((time - start) * w) / span;
   ctx.beginPath();
   ctx.moveTo(x, 0);
@@ -293,5 +305,47 @@ document.addEventListener("keydown", (event) => {
   }
   if (event.code === "KeyR") reset();
 });
-controls();
-run(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+function loadExperiment() {
+  run(false);
+  const state = new URLSearchParams(location.hash.length <= 256 ? location.hash.slice(1) : "");
+  const number = (key, min, max, fallback) => {
+    const raw = state.get(key);
+    if (!/^\d{1,6}(?:\.\d{1,8})?$/.test(raw)) return fallback;
+    const n = Number(raw);
+    return n >= min && n <= max ? n : fallback;
+  };
+  mode = state.get("mode") === "spring" ? "spring" : "pendulum";
+  const damping = number("z", 0, 1.6, 0);
+  zeta = [0, 0.12, 1, 1.6].includes(damping) ? damping : 0;
+  const rate = number("speed", 0.25, 2, 1);
+  speed = [0.25, 0.5, 1, 2].includes(rate) ? rate : 1;
+  stop = ["extreme", "zero"].includes(state.get("stop")) ? state.get("stop") : "";
+  trace = ["x", "v", "a"].includes(state.get("trace")) ? state.get("trace") : "x";
+  setGroup("trace", trace);
+  setGroup("speed", speed);
+  controls(
+    parameters[mode].map(([, min, max, , initial], i) => number("p" + i, min, max, initial)),
+  );
+  time = number("t", 0, 86400, 0);
+  chartStart = number("start", 0, time, 0);
+  draw();
+}
+$("share").onclick = () => {
+  run(false);
+  const state = new URLSearchParams({
+    mode,
+    z: zeta,
+    speed,
+    stop,
+    trace,
+    t: time.toFixed(8),
+    start: chartStart.toFixed(8),
+  });
+  values.forEach((value, i) => state.set("p" + i, value));
+  copyLink(state);
+};
+window.addEventListener("hashchange", loadExperiment);
+matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (e) => {
+  if (e.matches) run(false);
+});
+loadExperiment();

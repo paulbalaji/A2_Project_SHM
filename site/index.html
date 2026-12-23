@@ -42,6 +42,7 @@
   <body>
     <header>
       <a href="https://code.pbio.xyz/">← Code by Paul</a>
+      <button id="share" aria-label="Copy settings link" title="Copy settings link">Share</button>
       <a href="https://github.com/paulbalaji/A2_Project_SHM">GitHub ↗</a>
     </header>
     <main>
@@ -114,8 +115,8 @@
             <button id="reset" aria-label="Reset time" title="Reset time (R)">↺</button>
             <button id="step" aria-label="Step forward one frame" title="Advance 1/60 s">▶│</button>
             <div class="speed" role="group" aria-label="Playback speed">
-              <button data-speed=".25" aria-pressed="false">¼×</button>
-              <button data-speed=".5" aria-pressed="false">½×</button>
+              <button data-speed="0.25" aria-pressed="false">¼×</button>
+              <button data-speed="0.5" aria-pressed="false">½×</button>
               <button data-speed="1" aria-pressed="true">1×</button>
               <button data-speed="2" aria-pressed="false">2×</button>
             </div>
@@ -198,5 +199,17 @@
         </p>
       </details>
     </main>
+    <footer>
+      <div class="related" role="navigation" aria-label="Related experiments">
+        <a href="https://lab.pbio.xyz/">Lab ↗</a>
+        <a href="https://6f-cosmicray.pbio.xyz/">Cosmic Rays ↗</a>
+      </div>
+    </footer>
+    <span id="shared" role="status"></span>
+    <dialog id="copy-dialog" aria-labelledby="copy-title">
+      <h2 id="copy-title">Copy settings link</h2>
+      <input type="text" readonly aria-label="Settings link" id="copy-url" />
+      <button id="dismiss">Done</button>
+    </dialog>
   </body>
 </html>
